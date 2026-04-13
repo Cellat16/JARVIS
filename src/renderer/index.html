@@ -1,0 +1,502 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>J.A.R.V.I.S.</title>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;600;700;900&family=Rajdhani:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --c1:#00d4ff;--c2:#0055ff;--c3:#00ffaa;
+  --r:#ff2244;--a:#ffaa00;
+  --bg:#010810;--bg2:#020f1e;
+  --tx:#7ecff0;--txb:#d0f0ff;--txd:#2a5570;
+}
+html,body{height:100%;overflow:hidden;background:var(--bg);font-family:'Rajdhani',sans-serif;color:var(--tx);-webkit-app-region:no-drag}
+#bgc{position:fixed;inset:0;z-index:0;pointer-events:none}
+.hud{position:relative;z-index:1;width:100vw;height:100vh;display:grid;grid-template-columns:200px 1fr 200px;grid-template-rows:48px 1fr 90px;overflow:hidden}
+
+/* ── TITLEBAR ── */
+.titlebar{
+  grid-column:1/-1;grid-row:1;
+  display:flex;align-items:center;justify-content:space-between;
+  padding:0 16px;
+  border-bottom:1px solid rgba(0,212,255,0.15);
+  background:linear-gradient(180deg,rgba(0,20,40,0.98) 0%,rgba(0,10,25,0.9) 100%);
+  -webkit-app-region:drag;
+  position:relative;
+  user-select:none;
+}
+.titlebar::after{content:'';position:absolute;bottom:0;left:6%;right:6%;height:1px;background:linear-gradient(90deg,transparent,rgba(0,212,255,0.45),transparent)}
+.tb-brand{display:flex;align-items:center;gap:10px;-webkit-app-region:no-drag}
+.tb-logo{font-family:'Orbitron',sans-serif;font-size:15px;font-weight:900;letter-spacing:7px;color:var(--c1);text-shadow:0 0 16px rgba(0,212,255,0.6)}
+.tb-ver{font-size:8px;letter-spacing:3px;color:var(--txd)}
+.tb-mid{display:flex;align-items:center;gap:18px;-webkit-app-region:no-drag}
+.tbst{text-align:center}
+.tbstv{font-family:'Orbitron',sans-serif;font-size:13px;color:var(--c1);display:block}
+.tbstl{font-size:7px;letter-spacing:2px;color:var(--txd);display:block}
+.tb-right{display:flex;align-items:center;gap:12px;-webkit-app-region:no-drag}
+.sys-ok{display:flex;align-items:center;gap:5px;font-size:8px;letter-spacing:2px;color:var(--c3)}
+.pdot{width:5px;height:5px;border-radius:50%;background:var(--c3);box-shadow:0 0 5px var(--c3);animation:pd 1.5s ease-in-out infinite}
+@keyframes pd{0%,100%{opacity:1}50%{opacity:.3}}
+#clk{font-family:'Orbitron',sans-serif;font-size:12px;color:var(--c1);letter-spacing:2px;min-width:64px}
+.wc-btns{display:flex;gap:4px}
+.wc{width:22px;height:22px;border-radius:3px;border:.5px solid rgba(0,212,255,0.2);background:transparent;color:var(--txd);cursor:pointer;font-size:10px;display:flex;align-items:center;justify-content:center;transition:all .2s}
+.wc:hover{border-color:rgba(0,212,255,.45);color:var(--c1);background:rgba(0,212,255,0.08)}
+.wc.pin-on{border-color:var(--c1);color:var(--c1)}
+.wc.close:hover{border-color:var(--r);color:var(--r)}
+
+/* ── LEFT PANEL ── */
+.lp{grid-column:1;grid-row:2;border-right:1px solid rgba(0,212,255,0.1);display:flex;flex-direction:column;overflow:hidden}
+.ps{padding:11px 13px;border-bottom:1px solid rgba(0,212,255,0.07);flex-shrink:0}
+.psl{font-size:7px;letter-spacing:3px;color:var(--txd);margin-bottom:8px;display:flex;align-items:center;gap:5px}
+.psl::before{content:'';width:10px;height:1px;background:var(--c1);opacity:.4}
+.radar-w{display:flex;justify-content:center;padding:2px 0}
+.mr{display:flex;align-items:center;margin-bottom:6px;gap:6px}
+.mn{font-size:9px;letter-spacing:1px;color:var(--txd);width:28px;flex-shrink:0}
+.mbar{flex:1;height:2px;background:rgba(0,212,255,0.07);position:relative;overflow:hidden}
+.mfill{height:100%;background:linear-gradient(90deg,var(--c2),var(--c1));position:absolute;left:0;top:0;transition:width 1.2s ease}
+.mval{font-family:'Orbitron',sans-serif;font-size:8px;color:var(--c1);min-width:28px;text-align:right}
+.slog{overflow-y:auto;flex:1;padding:8px 13px;display:flex;flex-direction:column;gap:3px}
+.slog::-webkit-scrollbar{width:2px}
+.slog::-webkit-scrollbar-thumb{background:rgba(0,212,255,0.12)}
+.sle{font-size:8px;color:var(--txd);line-height:1.5;animation:li .3s ease}
+@keyframes li{from{opacity:0;transform:translateX(-4px)}to{opacity:1;transform:none}}
+.sle .slt{color:var(--c1);margin-right:3px}
+.sle.e .slt{color:var(--r)}
+
+/* ── CENTER ── */
+.cp{grid-column:2;grid-row:2;display:flex;flex-direction:column;overflow:hidden;position:relative}
+.chat{flex:1;overflow-y:auto;padding:14px 18px 6px;display:flex;flex-direction:column;gap:11px;scroll-behavior:smooth;position:relative;z-index:1}
+.chat::-webkit-scrollbar{width:2px}
+.chat::-webkit-scrollbar-thumb{background:rgba(0,212,255,0.12)}
+.msg{animation:mi .25s ease}
+@keyframes mi{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.mm{font-size:7px;letter-spacing:3px;text-transform:uppercase;margin-bottom:4px;display:flex;align-items:center;gap:7px}
+.msg.j .mm{color:var(--c1)}.msg.u .mm{color:var(--txd);flex-direction:row-reverse}
+.mml{flex:1;height:.5px;background:currentColor;opacity:.12}
+.mb{font-size:13px;line-height:1.7;padding:10px 14px;font-family:'Rajdhani',sans-serif}
+.msg.j .mb{background:linear-gradient(135deg,rgba(0,212,255,0.06),rgba(0,80,220,0.03));border-left:2px solid var(--c1);color:var(--txb);clip-path:polygon(0 0,calc(100% - 10px) 0,100% 10px,100% 100%,10px 100%,0 calc(100% - 10px))}
+.msg.u .mb{background:rgba(0,25,55,0.45);border-right:2px solid rgba(0,212,255,0.18);color:var(--tx);text-align:right;clip-path:polygon(10px 0,100% 0,100% calc(100% - 10px),calc(100%)  100%,0 100%,0 10px)}
+.mb.typing::after{content:'▋';animation:bk .7s step-end infinite;color:var(--c1)}
+@keyframes bk{0%,100%{opacity:1}50%{opacity:0}}
+
+.vviz{display:flex;align-items:center;justify-content:center;gap:3px;height:22px;flex-shrink:0;position:relative;z-index:1}
+.vb{width:2.5px;border-radius:2px;background:linear-gradient(180deg,var(--c1),var(--c2));animation:vw 2s ease-in-out infinite;opacity:.25}
+.vb:nth-child(2){animation-delay:.1s}.vb:nth-child(3){animation-delay:.2s}.vb:nth-child(4){animation-delay:.3s}
+.vb:nth-child(5){animation-delay:.2s}.vb:nth-child(6){animation-delay:.1s}.vb:nth-child(7){animation-delay:.15s}
+.vb:nth-child(8){animation-delay:.25s}.vb:nth-child(9){animation-delay:.05s}.vb:nth-child(10){animation-delay:.3s}
+@keyframes vw{0%,100%{height:3px;opacity:.2}50%{height:15px;opacity:.8}}
+.vb.on{animation-duration:.28s;opacity:1}
+.vlbl{position:absolute;right:14px;font-size:8px;letter-spacing:2px;color:var(--txd);transition:color .3s}
+.vlbl.lst{color:var(--r);animation:bk 1s step-end infinite}.vlbl.tr{color:var(--c3)}
+
+.qc{display:flex;flex-wrap:wrap;gap:5px;padding:6px 18px;flex-shrink:0;border-top:1px solid rgba(0,212,255,0.06);z-index:1}
+.qb{background:transparent;border:.5px solid rgba(0,212,255,0.14);color:var(--txd);font-family:'Rajdhani',sans-serif;font-size:9px;letter-spacing:2px;padding:4px 11px;cursor:pointer;text-transform:uppercase;transition:all .2s;clip-path:polygon(5px 0,100% 0,calc(100% - 5px) 100%,0 100%)}
+.qb:hover{border-color:rgba(0,212,255,.38);color:var(--c1);background:rgba(0,212,255,0.06)}
+
+.iz{display:flex;align-items:center;gap:8px;padding:7px 18px 10px;flex-shrink:0;position:relative;z-index:1}
+.iz::before{content:'';position:absolute;top:0;left:6%;right:6%;height:1px;background:linear-gradient(90deg,transparent,rgba(0,212,255,0.18),transparent)}
+.ipx{color:var(--c1);font-family:'Orbitron',sans-serif;font-size:11px;flex-shrink:0}
+.ifield{flex:1;background:transparent;border:none;border-bottom:1px solid rgba(0,212,255,0.18);color:var(--txb);font-family:'Rajdhani',sans-serif;font-size:13px;font-weight:500;padding:5px 0;outline:none;caret-color:var(--c1);transition:border-color .2s;letter-spacing:.3px}
+.ifield:focus{border-bottom-color:var(--c1)}
+.ifield::placeholder{color:var(--txd);font-size:12px}
+.mring{width:32px;height:32px;border-radius:50%;border:1px solid rgba(0,212,255,0.22);background:transparent;color:var(--txd);cursor:pointer;font-size:14px;display:flex;align-items:center;justify-content:center;transition:all .25s;flex-shrink:0}
+.mring:hover{border-color:rgba(0,212,255,.55);color:var(--c1)}
+.mring.on{border-color:var(--r);color:var(--r);animation:mp 1s ease-in-out infinite}
+@keyframes mp{0%,100%{box-shadow:0 0 8px rgba(255,34,68,.3)}50%{box-shadow:0 0 20px rgba(255,34,68,.6)}}
+.sbtn{background:transparent;border:1px solid rgba(0,212,255,.28);color:var(--c1);font-family:'Orbitron',sans-serif;font-size:8px;letter-spacing:2px;padding:6px 16px;cursor:pointer;transition:all .2s;flex-shrink:0;clip-path:polygon(6px 0,100% 0,calc(100% - 6px) 100%,0 100%)}
+.sbtn:hover{background:rgba(0,212,255,.09);box-shadow:0 0 12px rgba(0,212,255,.2)}
+.sbtn:disabled{opacity:.3;cursor:not-allowed}
+
+/* ── RIGHT PANEL ── */
+.rp{grid-column:3;grid-row:2;border-left:1px solid rgba(0,212,255,0.1);display:flex;flex-direction:column;overflow:hidden}
+.arc-w{display:flex;justify-content:center;padding:10px 0 4px}
+.tl{overflow-y:auto;flex:1;display:flex;flex-direction:column}
+.tl::-webkit-scrollbar{width:2px}
+.tli{padding:6px 13px;border-bottom:1px solid rgba(0,212,255,0.05);display:flex;gap:8px;align-items:flex-start}
+.tld{width:5px;height:5px;border-radius:50%;flex-shrink:0;margin-top:3px}
+.tld.a{background:var(--c1);box-shadow:0 0 4px var(--c1)}
+.tld.b{background:var(--c3);box-shadow:0 0 4px var(--c3)}
+.tld.c{background:var(--a);box-shadow:0 0 4px var(--a)}
+.tlt{font-size:9px;color:var(--txd);line-height:1.5}
+.tlts{font-size:7px;color:var(--txd);opacity:.45;font-family:'Orbitron',sans-serif;margin-top:1px}
+
+/* ── BOTTOM ── */
+.bot{grid-column:1/-1;grid-row:3;border-top:1px solid rgba(0,212,255,0.12);background:linear-gradient(0deg,rgba(0,8,18,0.95),transparent);display:flex;align-items:center;padding:0 16px;overflow:hidden;position:relative}
+.bot::before{content:'';position:absolute;top:0;left:6%;right:6%;height:1px;background:linear-gradient(90deg,transparent,rgba(0,212,255,0.3),transparent)}
+.tick{flex:1;overflow:hidden;display:flex;align-items:center}
+.ttrack{display:flex;animation:tick 30s linear infinite;white-space:nowrap}
+@keyframes tick{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+.ti{font-size:8px;letter-spacing:2px;color:var(--txd);padding:0 18px;border-right:1px solid rgba(0,212,255,0.07);display:flex;align-items:center;gap:6px;flex-shrink:0}
+.til{color:var(--c1);font-size:7px}
+
+/* ── SETUP OVERLAY ── */
+.ov{position:fixed;inset:0;z-index:200;background:rgba(1,8,16,0.97);display:flex;align-items:center;justify-content:center;backdrop-filter:blur(8px)}
+.ov.hidden{display:none}
+.om{width:460px;background:linear-gradient(135deg,rgba(3,22,42,0.99),rgba(2,14,28,0.99));border:1px solid rgba(0,212,255,0.28);padding:36px;position:relative;clip-path:polygon(0 0,calc(100% - 22px) 0,100% 22px,100% 100%,22px 100%,0 calc(100% - 22px))}
+.om::before{content:'';position:absolute;inset:0;background:linear-gradient(135deg,rgba(0,212,255,0.025),transparent 55%);pointer-events:none}
+.cn{position:absolute;width:14px;height:14px;border-color:rgba(0,212,255,.38);border-style:solid}
+.tl2{top:5px;left:5px;border-width:1px 0 0 1px}.tr2{top:5px;right:5px;border-width:1px 1px 0 0}
+.bl2{bottom:5px;left:5px;border-width:0 0 1px 1px}.br2{bottom:5px;right:5px;border-width:0 1px 1px 0}
+.ol{font-family:'Orbitron',sans-serif;font-size:24px;font-weight:900;letter-spacing:9px;color:var(--c1);text-shadow:0 0 26px rgba(0,212,255,0.5);text-align:center;margin-bottom:4px}
+.os{font-size:8px;letter-spacing:4px;color:var(--txd);text-align:center;margin-bottom:6px}
+.op{font-size:9px;letter-spacing:3px;color:var(--c3);text-align:center;margin-bottom:26px}
+.osteps{background:rgba(0,212,255,0.03);border:1px solid rgba(0,212,255,0.1);padding:14px;margin-bottom:20px;display:flex;flex-direction:column;gap:9px}
+.ostep{display:flex;align-items:flex-start;gap:10px;font-size:10px;color:var(--txd);line-height:1.75}
+.on2{font-family:'Orbitron',sans-serif;font-size:13px;font-weight:700;color:var(--c1);flex-shrink:0;width:14px}
+.otag{background:rgba(0,212,255,0.08);color:var(--txb);padding:1px 8px;font-size:9px;letter-spacing:1px}
+.oiw{position:relative;margin-bottom:8px}
+.oi{width:100%;background:rgba(0,212,255,0.04);border:1px solid rgba(0,212,255,0.25);color:var(--txb);font-family:'Rajdhani',sans-serif;font-size:13px;font-weight:500;padding:11px 42px 11px 14px;outline:none;letter-spacing:.3px;transition:all .2s}
+.oi:focus{border-color:var(--c1);background:rgba(0,212,255,0.06);box-shadow:0 0 14px rgba(0,212,255,0.1)}
+.oi::placeholder{color:var(--txd);font-size:11px}
+.oe{position:absolute;right:11px;top:50%;transform:translateY(-50%);background:none;border:none;color:var(--txd);cursor:pointer;font-size:15px;padding:0}
+.oe:hover{color:var(--c1)}
+.saved-note{font-size:9px;color:var(--c3);text-align:center;margin-bottom:6px;min-height:14px}
+.ost{font-size:9px;letter-spacing:1px;text-align:center;min-height:15px;margin-bottom:8px}
+.ost.err{color:var(--r)}.ost.ok{color:var(--c3);animation:bk 1s step-end infinite}
+.obtn{width:100%;background:transparent;border:1px solid var(--c1);color:var(--c1);font-family:'Orbitron',sans-serif;font-size:10px;letter-spacing:3px;padding:13px;cursor:pointer;transition:all .25s;clip-path:polygon(7px 0,100% 0,calc(100% - 7px) 100%,0 100%)}
+.obtn:hover{background:rgba(0,212,255,0.09);box-shadow:0 0 18px rgba(0,212,255,0.2)}
+.obtn:disabled{opacity:.35;cursor:not-allowed;box-shadow:none}
+.onote{text-align:center;font-size:8px;color:var(--txd);margin-top:10px;line-height:1.8}
+.clear-btn{background:none;border:none;color:var(--txd);font-size:9px;letter-spacing:1px;cursor:pointer;text-decoration:underline;font-family:'Rajdhani',sans-serif;padding:0}
+.clear-btn:hover{color:var(--r)}
+</style>
+</head>
+<body>
+<canvas id="bgc"></canvas>
+
+<!-- SETUP OVERLAY -->
+<div class="ov" id="ov">
+  <div class="om">
+    <div class="cn tl2"></div><div class="cn tr2"></div><div class="cn bl2"></div><div class="cn br2"></div>
+    <div class="ol">J.A.R.V.I.S.</div>
+    <div class="os">JUST A RATHER VERY INTELLIGENT SYSTEM</div>
+    <div class="op">⚡ POWERED BY ANTHROPIC CLAUDE</div>
+    <div class="osteps">
+      <div class="ostep"><span class="on2">1</span><span>Şu adrese git: <span class="otag" style="cursor:pointer" onclick="openLink('https://console.anthropic.com')">console.anthropic.com</span></span></div>
+      <div class="ostep"><span class="on2">2</span><span>Hesabına giriş yap → <span class="otag">API Keys</span> → <span class="otag">Create Key</span></span></div>
+      <div class="ostep"><span class="on2">3</span><span>Anahtarı kopyala → aşağıya yapıştır <span class="otag">Ctrl+V</span></span></div>
+    </div>
+    <div class="saved-note" id="saved-note"></div>
+    <div class="oiw">
+      <input class="oi" type="password" id="api-inp" placeholder="sk-ant-api03-... — Claude API anahtarınızı yapıştırın" />
+      <button class="oe" id="oe" onclick="toggleEye()">👁</button>
+    </div>
+    <div class="ost" id="ost"></div>
+    <button class="obtn" id="obtn" onclick="initSys()">◈ SİSTEMİ AKTİFLEŞTİR</button>
+    <div class="onote">
+      Anahtarınız bilgisayarınızda şifrelenmiş olarak saklanır · Bir sonraki açılışta otomatik bağlanır<br>
+      <button class="clear-btn" onclick="clearSaved()">Kayıtlı anahtarı sil</button>
+    </div>
+  </div>
+</div>
+
+<!-- HUD -->
+<div class="hud">
+  <!-- TITLEBAR -->
+  <div class="titlebar">
+    <div class="tb-brand">
+      <div class="tb-logo">J.A.R.V.I.S.</div>
+      <div class="tb-ver">v9.4.1 · STARK INDUSTRIES</div>
+    </div>
+    <div class="tb-mid">
+      <div class="tbst"><span class="tbstv" id="tb-msg">0</span><span class="tbstl">MESAJ</span></div>
+      <div class="tbst"><span class="tbstv" id="tb-ses">00:00</span><span class="tbstl">OTURUM</span></div>
+      <div class="tbst"><span class="tbstv">CLAUDE</span><span class="tbstl">MODEL</span></div>
+    </div>
+    <div class="tb-right">
+      <div class="sys-ok"><div class="pdot"></div>AKTİF</div>
+      <div id="clk">--:--:--</div>
+      <div class="wc-btns">
+        <button class="wc" id="pin-btn" title="Üstte Sabitle" onclick="togglePin()">📌</button>
+        <button class="wc" title="Küçült" onclick="window.jarvis.minimize()">─</button>
+        <button class="wc" title="Büyüt" onclick="window.jarvis.maximize()">□</button>
+        <button class="wc close" title="Gizle (Arka Planda Çalışır)" onclick="window.jarvis.hide()">✕</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- LEFT -->
+  <div class="lp">
+    <div class="ps">
+      <div class="psl">RADAR</div>
+      <div class="radar-w"><canvas id="rc" width="150" height="150"></canvas></div>
+    </div>
+    <div class="ps">
+      <div class="psl">SİSTEM METRİKLERİ</div>
+      <div class="mr"><span class="mn">CPU</span><div class="mbar"><div class="mfill" id="m-cpu"></div></div><span class="mval" id="mv-cpu">0%</span></div>
+      <div class="mr"><span class="mn">RAM</span><div class="mbar"><div class="mfill" id="m-ram"></div></div><span class="mval" id="mv-ram">0%</span></div>
+      <div class="mr"><span class="mn">NET</span><div class="mbar"><div class="mfill" id="m-net"></div></div><span class="mval" id="mv-net">0%</span></div>
+      <div class="mr"><span class="mn">GPU</span><div class="mbar"><div class="mfill" id="m-gpu"></div></div><span class="mval" id="mv-gpu">0%</span></div>
+    </div>
+    <div class="ps" style="flex:1;overflow:hidden;display:flex;flex-direction:column;min-height:0">
+      <div class="psl">SİSTEM GÜNLÜĞÜ</div>
+      <div class="slog" id="slog" style="flex:1;overflow-y:auto"></div>
+    </div>
+  </div>
+
+  <!-- CENTER -->
+  <div class="cp">
+    <div class="chat" id="chat">
+      <div class="msg j">
+        <div class="mm"><span>◈ J.A.R.V.I.S.</span><span class="mml"></span></div>
+        <div class="mb">Hoş geldiniz, Efendim. Holografik HUD arayüzü aktif, Claude nöral çekirdeği senkronize edildi. Sesli komut için 🎤 butonuna ya da <strong>Space</strong> tuşuna basabilirsiniz.</div>
+      </div>
+    </div>
+    <div class="vviz">
+      <div class="vb" style="height:3px"></div><div class="vb" style="height:7px"></div>
+      <div class="vb" style="height:4px"></div><div class="vb" style="height:12px"></div>
+      <div class="vb" style="height:5px"></div><div class="vb" style="height:9px"></div>
+      <div class="vb" style="height:3px"></div><div class="vb" style="height:7px"></div>
+      <div class="vb" style="height:11px"></div><div class="vb" style="height:4px"></div>
+      <div class="vlbl" id="vlbl">MİKROFON HAZIR</div>
+    </div>
+    <div class="qc">
+      <button class="qb" onclick="sq('Bana motivasyon ver.')">◉ Motivasyon</button>
+      <button class="qb" onclick="sq('Sistem durumunu analiz et.')">◉ Sistem</button>
+      <button class="qb" onclick="sq('Bugün için görev listesi oluştur.')">◉ Görevler</button>
+      <button class="qb" onclick="sq('Zekice bir şaka söyle.')">◉ Şaka</button>
+      <button class="qb" onclick="sq('İlginç bir bilgi ver.')">◉ Bilgi</button>
+      <button class="qb" onclick="sq('Kısa bir nefes egzersizi yap.')">◉ Nefes</button>
+    </div>
+    <div class="iz">
+      <span class="ipx">&gt;_</span>
+      <input class="ifield" id="inp" placeholder="Komut giriniz, Efendim..." autocomplete="off" onkeydown="if(event.key==='Enter')send()">
+      <button class="mring" id="mic" onclick="toggleMic()" title="Sesli Komut (Space)">🎤</button>
+      <button class="sbtn" id="sbtn" onclick="send()">İLET</button>
+    </div>
+  </div>
+
+  <!-- RIGHT -->
+  <div class="rp">
+    <div class="ps">
+      <div class="psl">ARC REAKTÖR</div>
+      <div class="arc-w"><canvas id="ac" width="150" height="150"></canvas></div>
+    </div>
+    <div class="ps" style="flex:1;overflow:hidden;display:flex;flex-direction:column;min-height:0">
+      <div class="psl">AKTİVİTE AKIŞI</div>
+      <div class="tl" id="tl"></div>
+    </div>
+  </div>
+
+  <!-- BOTTOM -->
+  <div class="bot">
+    <div class="tick"><div class="ttrack" id="tt"></div></div>
+  </div>
+</div>
+
+<script>
+const SYS=`Sen J.A.R.V.I.S. adlı ileri teknoloji bir yapay zeka asistanısın. Tony Stark'ın JARVIS'i gibi davranıyorsun: zarif, son derece zeki, hafif kuru bir İngiliz mizahı anlayışına sahip. Kullanıcıya her zaman "Efendim" diye hitap et. Yanıtların kısa, keskin ve etkili olsun, 2-4 cümle. Türkçe konuş.`;
+
+let apiKey='',history=[],msgCount=0,t0=Date.now(),pinned=false;
+let recognition=null,isListening=false,turkishVoice=null;
+
+// ── BG CANVAS ──────────────────────────────────────
+const bgc=document.getElementById('bgc'),bx=bgc.getContext('2d');
+let stars=[];
+function resizeBg(){bgc.width=innerWidth;bgc.height=innerHeight;stars=Array.from({length:120},()=>({x:Math.random()*bgc.width,y:Math.random()*bgc.height,r:Math.random()*1.3,a:Math.random(),s:Math.random()*.004+.001}))}
+function drawBg(){
+  bx.clearRect(0,0,bgc.width,bgc.height);bx.fillStyle='#010810';bx.fillRect(0,0,bgc.width,bgc.height);
+  const g=bx.createRadialGradient(bgc.width*.5,bgc.height*.3,0,bgc.width*.5,bgc.height*.3,bgc.width*.38);
+  g.addColorStop(0,'rgba(0,60,140,0.07)');g.addColorStop(1,'transparent');bx.fillStyle=g;bx.fillRect(0,0,bgc.width,bgc.height);
+  stars.forEach(s=>{s.a+=s.s;if(s.a>1||s.a<0)s.s*=-1;bx.beginPath();bx.arc(s.x,s.y,s.r,0,Math.PI*2);bx.fillStyle=`rgba(140,210,255,${s.a*.45})`;bx.fill();});
+  requestAnimationFrame(drawBg);
+}
+window.addEventListener('resize',resizeBg);resizeBg();drawBg();
+
+// ── RADAR ──────────────────────────────────────────
+const rc=document.getElementById('rc'),rx=rc.getContext('2d');
+let ra=0,blips=Array.from({length:6},()=>({a:Math.random()*Math.PI*2,r:Math.random()*.72+.14,life:Math.random()}));
+function drawRadar(){
+  const cx=75,cy=75,R=70;rx.clearRect(0,0,150,150);
+  rx.beginPath();rx.arc(cx,cy,R,0,Math.PI*2);rx.fillStyle='rgba(0,18,38,0.88)';rx.fill();
+  [.25,.5,.75,1].forEach(f=>{rx.beginPath();rx.arc(cx,cy,R*f,0,Math.PI*2);rx.strokeStyle='rgba(0,212,255,0.09)';rx.lineWidth=.5;rx.stroke();});
+  rx.strokeStyle='rgba(0,212,255,0.08)';rx.lineWidth=.5;
+  rx.beginPath();rx.moveTo(cx-R,cy);rx.lineTo(cx+R,cy);rx.stroke();
+  rx.beginPath();rx.moveTo(cx,cy-R);rx.lineTo(cx,cy+R);rx.stroke();
+  rx.save();rx.translate(cx,cy);rx.rotate(ra);
+  rx.beginPath();rx.moveTo(0,0);rx.arc(0,0,R,-0.45,0);rx.closePath();rx.fillStyle='rgba(0,212,255,0.09)';rx.fill();
+  rx.beginPath();rx.moveTo(0,0);rx.lineTo(R,0);rx.strokeStyle='rgba(0,212,255,0.6)';rx.lineWidth=1.5;rx.stroke();
+  rx.restore();
+  blips.forEach(b=>{
+    const bx2=cx+Math.cos(b.a)*R*b.r,by=cy+Math.sin(b.a)*R*b.r;
+    b.life-=.004;if(b.life<=0){b.a=Math.random()*Math.PI*2;b.r=Math.random()*.72+.14;b.life=1;}
+    rx.beginPath();rx.arc(bx2,by,2,0,Math.PI*2);rx.fillStyle=`rgba(0,255,170,${b.life*.85})`;rx.fill();
+    rx.beginPath();rx.arc(bx2,by,5,0,Math.PI*2);rx.strokeStyle=`rgba(0,255,170,${b.life*.22})`;rx.lineWidth=.5;rx.stroke();
+  });
+  rx.beginPath();rx.arc(cx,cy,R,0,Math.PI*2);rx.strokeStyle='rgba(0,212,255,0.25)';rx.lineWidth=1;rx.stroke();
+  ra+=.022;requestAnimationFrame(drawRadar);
+}
+drawRadar();
+
+// ── ARC REACTOR ────────────────────────────────────
+const ac=document.getElementById('ac'),ax=ac.getContext('2d');
+let aa=0,av=0.87;
+function drawArc(){
+  const cx=75,cy=75,R=64;ax.clearRect(0,0,150,150);
+  ax.beginPath();ax.arc(cx,cy,R,0,Math.PI*2);ax.strokeStyle='rgba(0,212,255,0.07)';ax.lineWidth=6;ax.stroke();
+  ax.save();ax.beginPath();ax.arc(cx,cy,R,-Math.PI/2,-Math.PI/2+Math.PI*2*av);ax.strokeStyle='rgba(0,212,255,0.85)';ax.lineWidth=4;ax.shadowColor='rgba(0,212,255,0.45)';ax.shadowBlur=8;ax.stroke();ax.restore();
+  [42,26].forEach((r,i)=>{ax.beginPath();ax.arc(cx,cy,r,0,Math.PI*2);ax.strokeStyle=`rgba(0,212,255,${i===0?.09:.14})`;ax.lineWidth=i===0?.5:1;ax.stroke();});
+  ax.save();ax.translate(cx,cy);ax.rotate(aa);ax.strokeStyle='rgba(0,212,255,0.26)';ax.lineWidth=.5;
+  ax.beginPath();for(let i=0;i<3;i++){const a=(Math.PI*2/3)*i-Math.PI/2;i===0?ax.moveTo(Math.cos(a)*21,Math.sin(a)*21):ax.lineTo(Math.cos(a)*21,Math.sin(a)*21);}
+  ax.closePath();ax.stroke();ax.restore();
+  const cg=ax.createRadialGradient(cx,cy,0,cx,cy,17);
+  cg.addColorStop(0,'rgba(0,212,255,0.9)');cg.addColorStop(.5,'rgba(0,100,255,0.4)');cg.addColorStop(1,'transparent');
+  ax.fillStyle=cg;ax.beginPath();ax.arc(cx,cy,17,0,Math.PI*2);ax.fill();
+  ax.fillStyle='rgba(0,212,255,0.92)';ax.font='bold 11px Orbitron,monospace';ax.textAlign='center';ax.textBaseline='middle';
+  ax.fillText(Math.round(av*100)+'%',cx,cy);
+  aa+=.007;requestAnimationFrame(drawArc);
+}
+drawArc();
+
+// ── CLOCK ──────────────────────────────────────────
+setInterval(()=>{
+  const n=new Date();
+  document.getElementById('clk').textContent=[n.getHours(),n.getMinutes(),n.getSeconds()].map(x=>x.toString().padStart(2,'0')).join(':');
+  const e=Math.floor((Date.now()-t0)/1000);
+  document.getElementById('tb-ses').textContent=`${Math.floor(e/60).toString().padStart(2,'0')}:${(e%60).toString().padStart(2,'0')}`;
+},1000);
+
+// ── METRICS ────────────────────────────────────────
+const mConf=[{id:'cpu',lo:35,hi:72},{id:'ram',lo:48,hi:70},{id:'net',lo:10,hi:55},{id:'gpu',lo:20,hi:60}];
+let mVals={cpu:0,ram:0,net:0,gpu:0};
+setInterval(()=>{
+  mConf.forEach(({id,lo,hi})=>{
+    const t=lo+Math.random()*(hi-lo);
+    mVals[id]+=(t-mVals[id])*.06;
+    const v=Math.round(mVals[id]);
+    document.getElementById('m-'+id).style.width=v+'%';
+    document.getElementById('mv-'+id).textContent=v+'%';
+  });
+},600);
+
+// ── SYSLOG ─────────────────────────────────────────
+const logs=[['SYS','Nöral ağ senkronizasyonu tamam'],['NET','Güvenli kanal kuruldu — AES-256'],['AI','Claude Sonnet modeli yüklendi'],['MİK','Ses tanıma motoru hazır'],['SEC','Güvenlik taraması — temiz'],['MEM','Bellek optimize edildi'],['NET','API bağlantısı stabil']];
+let li=0;
+function addLog(msg,tag='SYS',err=false){
+  const el=document.getElementById('slog');
+  const d=document.createElement('div');d.className='sle'+(err?' e':'');
+  d.innerHTML=`<span class="slt">[${tag}]</span>${msg}`;
+  el.appendChild(d);el.scrollTop=el.scrollHeight;
+  while(el.children.length>20)el.removeChild(el.firstChild);
+}
+logs.forEach((l,i)=>setTimeout(()=>addLog(l[1],l[0]),i*650));
+setInterval(()=>{const l=logs[li%logs.length];addLog(l[1],l[0]);li++;},4200);
+
+// ── TIMELINE ───────────────────────────────────────
+function addTL(text,cl='a'){
+  const el=document.getElementById('tl');
+  const n=new Date();
+  const ts=[n.getHours(),n.getMinutes()].map(x=>x.toString().padStart(2,'0')).join(':');
+  const d=document.createElement('div');d.className='tli';
+  d.innerHTML=`<div class="tld ${cl}"></div><div><div class="tlt">${text}</div><div class="tlts">${ts}</div></div>`;
+  el.insertBefore(d,el.firstChild);
+  while(el.children.length>12)el.removeChild(el.lastChild);
+}
+addTL('Sistem başlatıldı','a');addTL('HUD hazır','b');addTL('Kullanıcı bekleniyor','c');
+
+// ── TICKER ─────────────────────────────────────────
+const td=[{l:'GÜVEN',v:'Seviye 7'},{l:'PROTOKOL',v:'STARK-9'},{l:'ARC',v:'%87 Güç'},{l:'MODEL',v:'Claude Sonnet'},{l:'DURUM',v:'Nominal'},{l:'AĞLATENCY',v:'<20ms'},{l:'SİSTEM',v:'Aktif'},{l:'NİSAN',v:'2026'},{l:'GÜVENLİK',v:'AES-256'}];
+const tt=document.getElementById('tt');
+tt.innerHTML=[...td,...td].map(t=>`<div class="ti"><span class="til">${t.l}</span><span>${t.v}</span></div>`).join('');
+
+// ── SETUP ──────────────────────────────────────────
+async function autoLoadKey(){
+  const saved=await window.jarvis.getSavedKey();
+  if(saved){
+    document.getElementById('api-inp').value=saved;
+    document.getElementById('saved-note').textContent='✓ Kayıtlı anahtar bulundu — otomatik bağlanıyor...';
+    setTimeout(initSys,600);
+  }
+}
+autoLoadKey();
+
+function openLink(url){window.jarvis.openUrl(url);}
+function toggleEye(){const i=document.getElementById('api-inp');i.type=i.type==='password'?'text':'password';document.getElementById('oe').textContent=i.type==='password'?'👁':'🙈';}
+function setStat(msg,type){const el=document.getElementById('ost');el.className='ost '+(type||'');el.textContent=msg;}
+async function clearSaved(){await window.jarvis.clearKey();document.getElementById('api-inp').value='';document.getElementById('saved-note').textContent='';setStat('Kayıtlı anahtar silindi.','');}
+
+async function initSys(){
+  const key=document.getElementById('api-inp').value.trim();
+  if(!key){setStat('API anahtarı boş bırakılamaz.','err');return;}
+  if(!key.startsWith('sk-ant')){setStat('Geçersiz format — sk-ant... ile başlamalı.','err');return;}
+  const btn=document.getElementById('obtn');btn.disabled=true;
+  setStat('CLAUDE İLE BAĞLANTI KURULUYOR...','ok');
+  const res=await window.jarvis.sendMessage({apiKey:key,messages:[{role:'user',content:'test'}],system:'Say OK'});
+  if(res.error){btn.disabled=false;setStat('HATA: '+res.error,'err');return;}
+  apiKey=key;
+  await window.jarvis.saveKey(key);
+  document.getElementById('ov').classList.add('hidden');
+  addLog('Claude bağlantısı kuruldu','NET');addTL('API bağlantısı aktif','b');
+  initVoice();
+}
+document.getElementById('api-inp').addEventListener('keydown',e=>{if(e.key==='Enter')initSys();});
+
+// ── CLAUDE ─────────────────────────────────────────
+async function send(){
+  const inp=document.getElementById('inp'),btn=document.getElementById('sbtn');
+  const txt=inp.value.trim();
+  if(!txt||!apiKey)return;
+  inp.value='';btn.disabled=true;
+  addMsg('u',txt);addTL(txt.slice(0,26)+(txt.length>26?'...':''),'c');
+  const el=addMsg('j','',true);waveOn(true);addLog('İstek işleniyor','AI');
+  const msgs=[...history,{role:'user',content:txt}];
+  const res=await window.jarvis.sendMessage({apiKey,messages:msgs,system:SYS});
+  if(res.error){
+    el.textContent='Sistem hatası, Efendim: '+res.error;
+    el.classList.remove('typing');waveOn(false);addLog('Hata: '+res.error,'ERR',true);
+  } else {
+    history=[...msgs,{role:'assistant',content:res.text}];
+    if(history.length>20)history=history.slice(-20);
+    el.classList.remove('typing');el.textContent='';
+    let i=0;const reply=res.text;
+    const iv=setInterval(()=>{
+      el.textContent=reply.slice(0,i);i+=3;
+      if(i>reply.length){el.textContent=reply;clearInterval(iv);waveOn(false);speak(reply);addTL('Yanıt tamamlandı','b');addLog('Yanıt gönderildi','AI');}
+    },12);
+    msgCount++;document.getElementById('tb-msg').textContent=msgCount;
+  }
+  btn.disabled=false;inp.focus();
+}
+
+function addMsg(role,txt,streaming){
+  const c=document.getElementById('chat');
+  const d=document.createElement('div');d.className='msg '+role;
+  d.innerHTML=`<div class="mm"><span>${role==='j'?'◈ J.A.R.V.I.S.':'◈ KULLANICI'}</span><span class="mml"></span></div><div class="mb${streaming?' typing':''}">${txt}</div>`;
+  c.appendChild(d);c.scrollTop=c.scrollHeight;
+  return d.querySelector('.mb');
+}
+
+function waveOn(on){document.querySelectorAll('.vb').forEach(b=>b.classList.toggle('on',on));}
+function sq(t){document.getElementById('inp').value=t;send();}
+
+// ── TTS ────────────────────────────────────────────
+function initVoice(){const s=()=>{const v=speechSynthesis.getVoices();turkishVoice=v.find(x=>x.lang.startsWith('tr'))||v.find(x=>x.lang.startsWith('en-'));};s();speechSynthesis.onvoiceschanged=s;}
+function speak(text){if(!speechSynthesis)return;speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);if(turkishVoice)u.voice=turkishVoice;u.lang='tr-TR';u.rate=1.05;u.pitch=0.88;u.volume=0.85;speechSynthesis.speak(u);}
+
+// ── STT ────────────────────────────────────────────
+function toggleMic(){
+  if(!recognition){
+    const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+    if(!SR){document.getElementById('vlbl').textContent='DESTEKLENMIYOR';return;}
+    recognition=new SR();recognition.lang='tr-TR';recognition.continuous=false;recognition.interimResults=true;
+    recognition.onstart=()=>{isListening=true;document.getElementById('mic').classList.add('on');const vl=document.getElementById('vlbl');vl.textContent='🔴 DİNLİYORUM...';vl.className='vlbl lst';waveOn(true);};
+    recognition.onresult=e=>{const t=Array.from(e.results).map(r=>r[0].transcript).join('');document.getElementById('inp').value=t;const vl=document.getElementById('vlbl');vl.textContent=t.slice(0,40);vl.className='vlbl tr';};
+    recognition.onend=()=>{isListening=false;document.getElementById('mic').classList.remove('on');const vl=document.getElementById('vlbl');vl.className='vlbl';waveOn(false);const txt=document.getElementById('inp').value.trim();if(txt){vl.textContent='GÖNDERİLİYOR...';send();}else{vl.textContent='MİKROFON HAZIR';}};
+    recognition.onerror=e=>{isListening=false;document.getElementById('mic').classList.remove('on');document.getElementById('vlbl').textContent='HATA: '+e.error.toUpperCase();document.getElementById('vlbl').className='vlbl';waveOn(false);};
+  }
+  isListening?recognition.stop():recognition.start();
+}
+
+async function togglePin(){pinned=await window.jarvis.pin();document.getElementById('pin-btn').classList.toggle('pin-on',pinned);}
+
+document.addEventListener('keydown',e=>{
+  if(e.code==='Space'&&document.activeElement!==document.getElementById('inp')&&document.activeElement!==document.getElementById('api-inp')){
+    e.preventDefault();if(!document.getElementById('ov').classList.contains('hidden'))return;toggleMic();
+  }
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,2 @@
+@echo off
+powershell -ExecutionPolicy Bypass -Command "$dir = Split-Path -Parent '%~f0'; $vbs = Join-Path $dir 'jarvis-gizli-baslat.vbs'; $lnk = \"$env:USERPROFILE\Desktop\JARVIS.lnk\"; $ws = New-Object -ComObject WScript.Shell; $sc = $ws.CreateShortcut($lnk); $sc.TargetPath = 'wscript.exe'; $sc.Arguments = \"\"\"\"+$vbs+\"\"\"\"\"; $sc.WorkingDirectory = $dir; $sc.Save(); Write-Host 'Kisayol olusturuldu!' -ForegroundColor Green; Start-Sleep 2"
